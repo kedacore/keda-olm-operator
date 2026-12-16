@@ -19,7 +19,7 @@ In `keda` directory copy the directory of lastly released version (eg. `2.8.0`) 
 cp -r keda/2.8.0 keda/2.9.0
 ```
 
-## 3. Update KEDA CRDs
+## 3. Update KEDA CRDs and core API ClusterRoles
 Update all KEDA CRDs in the newly (eg. `2.9.0`) created directory, get the up-to-date version from the release file mentioned in [step 1](#1-keda-release-yaml-file).
 
 To update the `keda.sh_kedacontrollers.yaml` CRD, perform the following steps:
@@ -28,6 +28,8 @@ To update the `keda.sh_kedacontrollers.yaml` CRD, perform the following steps:
 make manifests
 cp config/crd/bases/keda.sh_kedacontrollers.yaml keda/2.9.0/manifests/
 ```
+
+`hack/relprep.sh <version>` also copies the generated core API ClusterRoles to the release bundle. For a manual release, run `make bundle`, copy `keda-olm-operator-core-*_rbac.authorization.k8s.io_v1_clusterrole.yaml` from `bundle/manifests/` to the versioned bundle, and set their `app.kubernetes.io/version` label to the release version.
 
 ## 4. Update CSV file
 Update ClusterServiceVersion file in the newly (eg. `2.9.0`) created directory:
