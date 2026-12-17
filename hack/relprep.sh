@@ -136,6 +136,13 @@ cp config/crd/bases/keda.sh_kedacontrollers.yaml keda/${ver}/manifests/
 # revert any changes to the kustomization
 git checkout config/manager/kustomization.yaml config/default/kustomization.yaml
 
+echo "Copying the core API ClusterRoles to the release bundle"
+for access in admin-edit view; do
+  role="keda-olm-operator-core-${access}_rbac.authorization.k8s.io_v1_clusterrole.yaml"
+  cp "bundle/manifests/${role}" "keda/${ver}/manifests/"
+  sed -i "s|^\( *app.kubernetes.io/version:\) main$|\1 ${ver}|" "keda/${ver}/manifests/${role}"
+done
+
 echo "Syncing any remaining CRDs in keda/${ver}/manifests/ from config/crd/bases/"
 # CRDs that do not come from resources/keda.yaml (currently the HTTP Add-on's,
 # maintained by hack/http-add-on-relprep.sh) are inherited verbatim from the

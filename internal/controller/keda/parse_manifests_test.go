@@ -60,10 +60,15 @@ func TestParseManifestsFromFileKeepsEveryResource(t *testing.T) {
 
 	for _, r := range manifest.Resources() {
 		// OLM installs the CRDs from the bundle and the namespace is a prerequisite of the install
-		if kind := r.GetKind(); kind == "CustomResourceDefinition" || kind == "Namespace" {
+		kind, name := r.GetKind(), r.GetName()
+		if kind == "CustomResourceDefinition" || kind == "Namespace" {
 			continue
 		}
-		key := r.GetKind() + "/" + r.GetNamespace() + "/" + r.GetName()
+		// The bundle supplies its own user-facing ClusterRoles for the core APIs.
+		if kind == "ClusterRole" && (name == "keda:edit" || name == "keda:view") {
+			continue
+		}
+		key := kind + "/" + r.GetNamespace() + "/" + name
 		if got[key] != 1 {
 			t.Errorf("%s is in %d operand manifests, want 1", key, got[key])
 		}
@@ -74,7 +79,7 @@ func TestParseManifestsFromFileKeepsEveryResource(t *testing.T) {
 	}
 }
 
-func TestParseManifestsFromFileAggregatedClusterRoles(t *testing.T) {
+func TestParseManifestsFromFileOmitsOperandAggregatedClusterRoles(t *testing.T) {
 	manifest, err := mf.ManifestFrom(mf.Slice([]unstructured.Unstructured{
 		newResource("ClusterRole", "keda-external-metrics-reader"),
 		newResource("ClusterRole", "keda-operator"),
@@ -95,7 +100,7 @@ func TestParseManifestsFromFileAggregatedClusterRoles(t *testing.T) {
 		want     []string
 	}{
 		{"general", general, nil},
-		{"controller", controller, []string{"ClusterRole/keda-operator", "ClusterRole/keda:edit", "ClusterRole/keda:view"}},
+		{"controller", controller, []string{"ClusterRole/keda-operator"}},
 		{"metrics", metrics, []string{"ClusterRole/keda-external-metrics-reader"}},
 		{"webhooks", webhooks, nil},
 		{"monitoring", monitoring, nil},

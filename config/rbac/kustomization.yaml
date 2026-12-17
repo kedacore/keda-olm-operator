@@ -8,3 +8,4 @@ labels:
 
 resources:
 - role.yaml
+- aggregate_cluster_roles.yaml

@@ -508,8 +508,13 @@ func parseManifestsFromFile(manifest mf.Manifest, c client.Client) (manifestGene
 				metricsResources = append(metricsResources, r)
 			}
 		case "ClusterRole", "ClusterRoleBinding", "Deployment", "Role", "RoleBinding", "Service":
+			// The OLM bundle owns the default-role grants for core KEDA APIs.
+			// Skip the upstream operand roles, which aggregate entire API groups.
+			if kind == "ClusterRole" && (r.GetName() == "keda:edit" || r.GetName() == "keda:view") {
+				continue
+			}
 			switch r.GetName() {
-			case "keda-operator", "keda:edit", "keda:view":
+			case "keda-operator":
 				controllerResources = append(controllerResources, r)
 			case "keda-admission-webhooks", "keda-admission":
 				webhookResources = append(webhookResources, r)
