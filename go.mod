@@ -1,6 +1,6 @@
 module github.com/kedacore/keda-olm-operator
 
-go 1.26.0
+go 1.27.4
 
 tool (
 	gotest.tools/gotestsum
