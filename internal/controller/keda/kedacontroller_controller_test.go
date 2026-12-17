@@ -1106,7 +1106,11 @@ var _ = Describe("Testing audit flags", func() {
 					manifest, err := changeAttribute(manifest, variant.argument, variant.value, scheme, caseName)
 					Expect(err).To(BeNil())
 
-					Expect(manifest.Apply()).To(Succeed())
+					// The operator writes to the KedaController concurrently: it creates the
+					// default instance on startup, and the reconcile from the previous case
+					// can still be updating it. Retry, so a transient AlreadyExists or
+					// Conflict doesn't fail the test; Apply reads the latest version each time.
+					Eventually(manifest.Apply, timeout, interval).Should(Succeed())
 					Eventually(func() error {
 						return deploymentHasRolledOut(metricsServerName, namespace, caseName)
 
