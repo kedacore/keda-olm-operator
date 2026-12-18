@@ -3,6 +3,15 @@ on:
   push:
     tags:
       - 'v*'
+  # Rebuild and publish the images for an existing release tag, e.g. when the
+  # tag-triggered run failed for reasons unrelated to the code. The workflow
+  # definition comes from the branch it is dispatched on, the code from the tag.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing release tag to build and publish (e.g. v2.21.2)'
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,24 +26,30 @@ jobs:
       id-token: write # needed for signing the images with GitHub OIDC Token **not production ready**
 
     steps:
+      - name: Get the version
+        id: get_version
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v2.21.2"
+            exit 1
+          fi
+          echo "TAG=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "VERSION=${TAG#v}" >> "$GITHUB_OUTPUT"
+
       - name: Check out code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
+          ref: refs/tags/${{ steps.get_version.outputs.TAG }}
 
       - name: Login to GitHub Container Registry
         uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
-          # Username used to log in to a Docker registry. If not set then no login will occur
-          username: ${{ github.repository_owner }}
-          # Password or personal access token used to log in to a Docker registry. If not set then no login will occur
-          password: ${{ secrets.GHCR_AUTH_PAT }}
-          # Server address of Docker registry. If not set then will default to Docker Hub
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
           registry: ghcr.io
-
-      - name: Get the version
-        id: get_version
-        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> "$GITHUB_OUTPUT"
 
       - name: Publish KEDA images on GitHub Container Registry
         run: make publish
